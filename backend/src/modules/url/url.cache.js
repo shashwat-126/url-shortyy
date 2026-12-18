@@ -28,11 +28,17 @@ function ttlFor(entry) {
   return ttl;
 }
 
+// A slow or dead Redis must never slow a redirect down: give up quickly and use Postgres.
+const withTimeout = (promise) => Promise.race([
+  promise,
+  new Promise((_, reject) => setTimeout(() => reject(new Error('cache timeout')), env.cacheOpTimeoutMs).unref())
+]);
+
 async function redisGet(code) {
-  try { return await redis.get(key(code)); } catch { return null; }
+  try { return await withTimeout(redis.get(key(code))); } catch { return null; }
 }
 async function redisSet(code, value, ttl) {
-  try { await redis.set(key(code), value, 'EX', ttl); } catch { /* cache is best-effort */ }
+  try { await withTimeout(redis.set(key(code), value, 'EX', ttl)); } catch { /* cache is best-effort */ }
 }
 
 async function load(code) {
@@ -91,8 +97,8 @@ async function primeFromRow(row) {
 async function invalidate(code, { tombstone = false } = {}) {
   l1.delete(code);
   try {
-    if (tombstone) await redis.set(key(code), '0', 'EX', env.negativeCacheTtlSeconds);
-    else await redis.del(key(code));
+    if (tombstone) await withTimeout(redis.set(key(code), '0', 'EX', env.negativeCacheTtlSeconds));
+    else await withTimeout(redis.del(key(code)));
   } catch { /* best effort; TTL bounds staleness */ }
 }
 

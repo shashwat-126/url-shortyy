@@ -12,7 +12,9 @@ let backlogTimer;
 function getQueue() {
   if (!queue) {
     queue = new Queue(env.queueName, {
-      connection: createBullConnection('queue'),
+      // enableOfflineQueue:false => add() fails fast while Redis is unreachable instead of buffering
+      // events in memory forever (the event is counted as dropped and the redirect is unaffected).
+      connection: createBullConnection('queue', { enableOfflineQueue: false }),
       defaultJobOptions: {
         attempts: 5,
         backoff: { type: 'exponential', delay: 2000 },

@@ -1,8 +1,8 @@
 const env = require('./config/env');
 const buildApp = require('./app');
 const pool = require('./db/postgres');
-const { redis } = require('./db/redis');
-const { migrate } = require('./db/migrate');
+const { redis, describeTarget: describeRedis } = require('./db/redis');
+const { migrateWithRetry } = require('./db/migrate');
 const { closeQueue } = require('./modules/analytics/analytics.queue');
 const { startAnalyticsWorker } = require('./modules/analytics/analytics.worker');
 
@@ -11,7 +11,9 @@ async function start() {
   let analyticsWorker;
 
   try {
-    await migrate(pool, app.log);
+    app.log.info(`Postgres target: ${pool.describeTarget()}`);
+    app.log.info(`Redis target: ${describeRedis()}`);
+    await migrateWithRetry(pool, app.log);
     if (env.analyticsEnabled && env.embeddedWorker) analyticsWorker = startAnalyticsWorker(app.log);
     await app.listen({ host: '0.0.0.0', port: env.port });
   } catch (error) {

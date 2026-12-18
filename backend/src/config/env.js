@@ -21,6 +21,8 @@ const env = {
   databaseUrl: process.env.DATABASE_URL,
   pgSsl: process.env.PGSSL, // 'true' | 'false' | undefined (auto)
   pgPoolMax: int(process.env.PG_POOL_MAX, 20),
+  pgConnectTimeoutMs: int(process.env.PG_CONNECT_TIMEOUT_MS, 20000), // Neon may need several seconds to wake a suspended compute
+  pgStatementTimeoutMs: int(process.env.PG_STATEMENT_TIMEOUT_MS, 0), // 0 = off. Unsupported by some poolers (PgBouncer) as a startup parameter
 
   redisUrl: process.env.REDIS_URL,
   redisTls: bool(process.env.REDIS_TLS, false),
@@ -37,7 +39,8 @@ const env = {
   l1Enabled: bool(process.env.L1_CACHE_ENABLED, true),
   l1TtlMs: int(process.env.L1_CACHE_TTL_MS, 5000),
   l1MaxEntries: int(process.env.L1_CACHE_MAX_ENTRIES, 50000),
-  redisCommandTimeoutMs: int(process.env.REDIS_COMMAND_TIMEOUT_MS, 800),
+  cacheOpTimeoutMs: int(process.env.CACHE_OP_TIMEOUT_MS, 800), // max wait for a cache lookup before falling back to Postgres
+  redisCommandTimeoutMs: int(process.env.REDIS_COMMAND_TIMEOUT_MS, 2500),
 
   // Rate limits (per client IP, per window)
   rateLimitWindowMs: int(process.env.RATE_LIMIT_WINDOW_MS, 60000),
